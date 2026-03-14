@@ -8,35 +8,51 @@ import java.util.List;
 @Service
 public class ResolutionService {
 
-public double calculer(List<Note> notes, List<Param> params) {
+    public double calculer(List<Note> notes, List<Param> params) {
 
-    double min = Double.MAX_VALUE;
-    double max = Double.MIN_VALUE;
-    double somme = 0;
+        double min = Double.MAX_VALUE;
+        double max = Double.MIN_VALUE;
+        double somme = 0;
 
-    for (Note n : notes) {
-        double val = n.getNote();
-        somme += val;
+        for (Note n : notes) {
+            double val = n.getNote();
+            somme += val;
 
-        if (val < min) {
-            min = val;
+            if (val < min) min = val;
+            if (val > max) max = val;
         }
 
-        if (val > max) {
-            max = val;
+        double moyenne = somme / notes.size();
+        double ecart = max - min;
+
+        Param meilleurParam = null;
+        double meilleureDifference = Double.MAX_VALUE;
+
+        for (Param param : params) {
+
+            if (param.getOperateur().comparer(ecart, param.getSeuil())) {
+
+                double difference = Math.abs(ecart - param.getSeuil());
+
+                if (difference < meilleureDifference) {
+                    meilleureDifference = difference;
+                    meilleurParam = param;
+                }
+
+                else if (difference == meilleureDifference  && meilleurParam != null) {
+                    if (param.getSeuil() < meilleurParam.getSeuil()) {
+                        meilleurParam = param;
+                    }
+                }
+            }
         }
-    }
 
-    double moyenne = somme / notes.size();
-    double ecart = max - min;
+        if (meilleurParam != null) {
 
-    for (Param param : params) {
-
-        if (param.getOperateur().comparer(ecart, param.getSeuil())) {
-
-            String resolution = param.getResolution().getNom();
+            String resolution = meilleurParam.getResolution().getNom();
 
             switch (resolution) {
+
                 case "min":
                     return min;
 
@@ -47,9 +63,7 @@ public double calculer(List<Note> notes, List<Param> params) {
                     return moyenne;
             }
         }
+
+        return moyenne;
     }
-
-    return moyenne;
-}
-
 }
